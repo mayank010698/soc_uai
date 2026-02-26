@@ -1,0 +1,52 @@
+defaults:
+  - _self_
+
+seed: 0
+plot_every: 500
+fig_dir: "/data/test_soc"
+ntrajs: 1000
+n_eval_trajs: 5000
+num_steps: 50
+# ito_noise: 2
+niters: 10000
+ld: 1
+
+controller: neural
+process: gmm
+
+
+dim: 2
+n_components: 10
+separation: 2
+cov_scale: 0.5
+anisotropy: 0
+weight_concentration: 1
+
+init_mean: 0
+init_std: 0.5
+sigma: 1
+
+neural:
+  hidden_dim: 256
+  num_layers: 6
+
+
+optim: adam
+ngd:
+  max_kl: 1e-2
+  cg_iters: 20
+  damping: 1e-3
+  cg_tol: 1e-10
+  cg_rel_tol: null
+  eps_step: ${.max_kl}
+  backtracks: 12
+  ratio_backtrack: 0.5
+  accept_ratio: 1e-4
+
+adam:
+  lr: 1e-4
+
+wandb:
+  mode: online
+  wandb_proj: soc_gmm_uai_seeds
+  run_name: soc_gmm_adam_final
