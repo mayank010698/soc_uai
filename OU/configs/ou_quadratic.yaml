@@ -3,7 +3,7 @@ defaults:
 
 seed: 0
 plot_every: 1000
-fig_dir: "/data/test_soc"
+fig_dir: "./data/test_soc"
 ntrajs: 1000
 n_eval_trajs: 1000
 num_steps: 50
@@ -43,7 +43,10 @@ ngd:
 adam:
   lr: 1e-5
 
+prox_iters: 30
+prox_reg: 0.5
+
 wandb:
   mode: online
   wandb_proj: soc_ou
-  run_name: soc_ou_ngd
+  run_name: soc_ou_prox

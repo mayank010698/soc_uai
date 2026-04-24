@@ -27,7 +27,7 @@ def main(cfg: DictConfig):
         mode = cfg.wandb.mode,
         project=   cfg.wandb.wandb_proj,
         name = cfg.wandb.run_name,
-        config = vars(cfg)
+        config = OmegaConf.to_container(cfg)
     )
 
     torch.manual_seed(cfg.seed)
