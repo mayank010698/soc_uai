@@ -1,0 +1,80 @@
+#!/bin/bash
+# Supplemental: NGD kl=1e-4, all dims and seeds (20 runs)
+
+GPUS=(6 7)
+N_PARALLEL=3
+PYTHON=/home/ec2-user/.conda/envs/soc_uai/bin/python
+
+if [ -f .env ]; then export $(grep -v '^#' .env | xargs); fi
+
+export WANDB_DIR=/tmp/wandb
+mkdir -p logs "$WANDB_DIR"
+
+run_ngd() {
+  local dim=$1 seed=$2 kl=$3 gpu=$4
+  local name="ngd_d${dim}_s${seed}_kl${kl}"
+  CUDA_VISIBLE_DEVICES=$gpu $PYTHON GMM/run_ngd.py \
+    --config-name gmm \
+    "hydra.run.dir=/tmp/hydra/${name}" \
+    dim=$dim seed=$seed niters=10000 plot_every=1000 \
+    sigma=2 ld=0.1 ngd.max_kl=$kl ngd.eps_step=$kl ngd.cg_iters=5 \
+    wandb.wandb_proj=soc_gmm_v2_d${dim} \
+    wandb.run_name=$name \
+    fig_dir=/tmp/gmm/scale/d${dim}/$name \
+    > logs/${name}.log 2>&1
+  echo "[GPU $gpu] done: $name"
+}
+
+export -f run_ngd
+export PYTHON WANDB_DIR
+
+declare -a JOBS
+i=0
+for dim in 2 5 10 50; do
+  for seed in 0 1 2 3 4; do
+    JOBS[$((i++))]="ngd $dim $seed 1e-4"
+  done
+done
+
+N_JOBS=${#JOBS[@]}
+N_GPUS=${#GPUS[@]}
+echo "Launching $N_JOBS NGD kl=1e-4 jobs across ${N_GPUS} GPUs (${N_PARALLEL} parallel each): GPUs ${GPUS[*]}"
+
+gpu_worker() {
+  local gpu=$1
+  shift
+  local pids=()
+
+  for job in "$@"; do
+    while [ "${#pids[@]}" -ge "$N_PARALLEL" ]; do
+      local live=()
+      for p in "${pids[@]}"; do
+        kill -0 "$p" 2>/dev/null && live+=("$p")
+      done
+      pids=("${live[@]}")
+      [ "${#pids[@]}" -ge "$N_PARALLEL" ] && sleep 5
+    done
+
+    read -ra parts <<< "$job"
+    run_ngd "${parts[1]}" "${parts[2]}" "${parts[3]}" "$gpu" &
+    pids+=($!)
+  done
+
+  wait "${pids[@]}"
+}
+
+export -f gpu_worker
+export N_PARALLEL
+
+for ((g=0; g<N_GPUS; g++)); do
+  gpu=${GPUS[$g]}
+  my_jobs=()
+  for ((j=g; j<N_JOBS; j+=N_GPUS)); do
+    my_jobs+=("${JOBS[$j]}")
+  done
+  gpu_worker "$gpu" "${my_jobs[@]}" &
+  echo "GPU $gpu worker started (${#my_jobs[@]} jobs, PID $!)"
+done
+
+wait
+echo "All $N_JOBS NGD kl=1e-4 runs complete."

@@ -1,0 +1,49 @@
+defaults:
+  - _self_
+
+seed: 0
+plot_every: 100
+fig_dir: "/tmp/ou_wallclock"
+ntrajs: 1000
+n_eval_trajs: 1000
+num_steps: 50
+niters: 500
+ld: 1
+
+controller: neural
+process: quad_ou
+
+dim: 20
+init_mean: 0
+init_std: 0.5
+coeffA: 0.2
+coeffP: 0.2
+coeffQ: 0.1
+sigma: 1
+
+neural:
+  hidden_dim: 256
+  num_layers: 6
+
+# "adam" or "ngd"
+method: ngd
+gpu_id: 6
+
+ngd:
+  max_kl: 5e-5
+  cg_iters: 20
+  damping: 1e-2
+  cg_tol: 1e-10
+  cg_rel_tol: null
+  eps_step: ${ngd.max_kl}
+  backtracks: 12
+  ratio_backtrack: 0.5
+  accept_ratio: 1e-4
+
+adam:
+  lr: 1e-5
+
+wandb:
+  mode: online
+  wandb_proj: soc_ou_wallclock
+  run_name: wallclock_run

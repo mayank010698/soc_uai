@@ -133,7 +133,7 @@ def main(cfg: DictConfig):
         preds_old = controller.net(x_batch, t_batch).detach().clone()
         for i in range(cfg.prox_iters):
             preds = controller.net(x_batch, t_batch)
-            loss = (preds + a_batch).square().mean() + cfg.prox_reg*(preds-preds_old).square().mean()
+            loss = (preds + a_batch * cfg.sigma / cfg.ld).square().mean() + cfg.prox_reg*(preds-preds_old).square().mean()
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()

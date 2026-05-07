@@ -123,7 +123,7 @@ def main(cfg: DictConfig):
 
         controller.net.train()
         preds = controller.net(x_batch, t_batch)
-        loss = (preds + a_batch).square().mean()
+        loss = (preds + a_batch * cfg.sigma / cfg.ld).square().mean()
 
         controller.net.zero_grad(set_to_none=True)
         loss.backward()
@@ -145,6 +145,8 @@ def main(cfg: DictConfig):
             cg_tol=cfg.ngd.cg_tol,
             cg_rel_tol=cfg.ngd.cg_rel_tol,
             eps_step=cfg.ngd.max_kl,
+            sigma=cfg.sigma,
+            ld=cfg.ld,
             accept_ratio=cfg.ngd.accept_ratio,
             backtrack=cfg.ngd.ratio_backtrack,
             max_backtracks=cfg.ngd.backtracks,
@@ -205,7 +207,7 @@ def main(cfg: DictConfig):
             )
             wandb.log(sample_metrics,step=it)
             print(f"  NLL: {sample_metrics['eval/nll']:.4f} | "
-                f"MMD: {sample_metrics['eval/mmd']:.4e} | "
+                f"MMD: {sample_metrics.get('eval/mmd', float('nan')):.4e} | "
                 f"Sinkhorn: {sample_metrics.get('eval/sinkhorn', float('nan')):.4e}")
             
             fig = plot_trajectories_with_terminal_hist(x_trajs=x_eval_traj.detach().cpu(), plot_title=f"controlled_{it}", fig_dir=cfg.fig_dir)

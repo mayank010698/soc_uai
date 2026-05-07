@@ -29,7 +29,7 @@ def main(cfg: DictConfig):
         mode = cfg.wandb.mode,
         project=   cfg.wandb.wandb_proj,
         name = cfg.wandb.run_name,
-        config = vars(cfg)
+        config = OmegaConf.to_container(cfg)
     )
 
     torch.manual_seed(cfg.seed)
@@ -131,7 +131,7 @@ def main(cfg: DictConfig):
 
         controller.net.train()
         preds = controller.net(x_batch, t_batch)
-        loss = (preds + a_batch/cfg.ld).square().mean()
+        loss = (preds + a_batch * cfg.sigma / cfg.ld).square().mean()
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -189,7 +189,7 @@ def main(cfg: DictConfig):
                 )
             wandb.log(sample_metrics,step=it)
             print(f"  NLL: {sample_metrics['eval/nll']:.4f} | "
-                f"MMD: {sample_metrics['eval/mmd']:.4e} | "
+                f"MMD: {sample_metrics.get('eval/mmd', float('nan')):.4e} | "
                 f"Sinkhorn: {sample_metrics.get('eval/sinkhorn', float('nan')):.4e}")
             
             fig = plot_trajectories_with_terminal_hist(x_trajs=x_eval_traj.detach().cpu(), plot_title=f"controlled_{it}", fig_dir=cfg.fig_dir)

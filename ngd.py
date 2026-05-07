@@ -130,6 +130,8 @@ def natural_gradient_step(
     cg_tol: float,
     cg_rel_tol: float ,
     eps_step: float,                # TRPO-style epsilon for the quadratic model
+    sigma: float = 1.0,
+    ld: float = 1.0,
     accept_ratio: float = 1e-4,
     backtrack: float = 0.5,
     max_backtracks: int = 12,
@@ -187,7 +189,7 @@ def natural_gradient_step(
 
     # Loss on fixed old states (this is what you’re line-searching on)
     with torch.no_grad():
-        loss_old = (old_model(x_batch, t_batch) + a_batch).square().mean()
+        loss_old = (old_model(x_batch, t_batch) + a_batch * sigma / ld).square().mean()
 
     accepted = False
     alpha = alpha_full
@@ -202,7 +204,7 @@ def natural_gradient_step(
 
         with torch.no_grad():
             kl_meas = measured_local_kl_on_old_states(model, old_model, x_batch, t_batch)
-            loss_new = (model(x_batch, t_batch) + a_batch).square().mean()
+            loss_new = (model(x_batch, t_batch) + a_batch * sigma / ld).square().mean()
 
         # acceptance: KL constraint + sufficient decrease
         sufficient_decrease = loss_new <= loss_old - accept_ratio * loss_old.abs()

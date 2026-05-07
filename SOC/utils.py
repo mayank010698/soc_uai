@@ -394,7 +394,7 @@ def eval_sample_quality(x_terminal, means, covs, weights, n_ref=5000, sinkhorn=T
     ref = sample_gmm(n_ref, means, covs, weights).to(device)
     gen = x_terminal[:n_ref].to(device)
 
-    metrics["eval/mmd"] = _mmd_rbf(gen, ref).item()
+    # metrics["eval/mmd"] = _mmd_rbf(gen, ref).item()  # temporarily disabled
 
     if sinkhorn:
         try:
@@ -408,9 +408,14 @@ def eval_sample_quality(x_terminal, means, covs, weights, n_ref=5000, sinkhorn=T
 
 def _mmd_rbf(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     """Unbiased MMD^2 with RBF kernel, median bandwidth heuristic."""
+    def _sq_dists(a, b):
+        # ||a-b||^2 = ||a||^2 + ||b||^2 - 2*a@b^T  — O(N*M) not O(N*M*d)
+        return (a.pow(2).sum(-1, keepdim=True)
+                + b.pow(2).sum(-1).unsqueeze(0)
+                - 2 * a @ b.T)
+
     def _kernel(a, b, sigma):
-        diff = a[:, None, :] - b[None, :, :]          # (N,M,d)
-        return torch.exp(-diff.pow(2).sum(-1) / (2 * sigma ** 2))
+        return torch.exp(-_sq_dists(a, b) / (2 * sigma ** 2))
 
     # median heuristic on a subsample for speed
     sub = x[:500]
